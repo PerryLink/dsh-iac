@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { IacGuardEngine, apply, assertReadOnlyIacOperation, redactSensitiveObject } from '../src/index.ts'
+import { IacGuardEngine, apply, assertReadOnlyIacOperation, redactSensitiveObject } from '../lib/index.js'
 
 const SAMPLE_PLAN = {
   format_version: '1.2',
