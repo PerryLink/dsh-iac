@@ -1,0 +1,7 @@
+plugins:
+  - id: perrylink-iac-guard
+    name: dsh-iac
+    config:
+      readOnly: true
+      maxSummaryBytes: 8192
+      blockApplyExecution: true

@@ -1,0 +1,134 @@
+import type { IacGuardConfig } from './contracts.js'
+import { IacGuardEngine } from './core.js'
+import { assertReadOnlyIacOperation, truncateSummaryJson } from './guards.js'
+
+export const name = 'dsh-iac'
+export const inject = { optional: ['tools', 'approval'] as const }
+
+export const Config = {
+  readOnly: true,
+  workspaceRoot: process.cwd(),
+  maxSummaryBytes: 8192,
+  blockApplyExecution: true,
+} satisfies IacGuardConfig
+
+export interface CordisContextLike {
+  provide?: (serviceName: string, value: unknown) => void
+  effect?: (fn: () => (() => void) | void) => void
+  on?: (event: string, listener: (...args: any[]) => any) => () => void
+  tools?: {
+    register?: (def: {
+      name: string
+      description: string
+      inputSchema: Record<string, unknown>
+      execute: (input: Record<string, unknown>) => Promise<unknown>
+    }) => () => void
+  }
+}
+
+export function apply(ctx: CordisContextLike, rawConfig: Partial<IacGuardConfig> = {}): IacGuardEngine {
+  const config: IacGuardConfig = {
+    readOnly: true,
+    workspaceRoot: rawConfig.workspaceRoot ?? process.cwd(),
+    maxSummaryBytes: Math.min(rawConfig.maxSummaryBytes ?? 8192, 8192),
+    blockApplyExecution: true,
+  }
+
+  const engine = new IacGuardEngine(config)
+  ctx.provide?.('perrylinkIacGuard', engine)
+
+  const registerLifecycle = () => {
+    const disposers: Array<() => void> = []
+
+    const addTool = (
+      toolName: string,
+      description: string,
+      inputSchema: Record<string, unknown>,
+      execute: (input: Record<string, unknown>) => Promise<unknown>,
+    ) => {
+      if (!ctx.tools?.register) return
+      const dispose = ctx.tools.register({ name: toolName, description, inputSchema, execute })
+      if (typeof dispose === 'function') disposers.push(dispose)
+    }
+
+    addTool(
+      'iac_plan_summary',
+      'Summarize Terraform/OpenTofu plan.json resource changes (strictly read-only).',
+      { type: 'object', required: ['planPath'], properties: { planPath: { type: 'string' } } },
+      async (input) => {
+        const { plan, sha256 } = engine.loadPlanFile(String(input.planPath ?? ''))
+        return { ok: true, summary: truncateSummaryJson(engine.summarizePlan(plan, sha256), config.maxSummaryBytes) }
+      },
+    )
+
+    addTool(
+      'iac_diff_risks',
+      'Detect high-risk destroy/replace stateful resources, IAM wildcards, and 0.0.0.0/0 exposure.',
+      { type: 'object', required: ['planPath'], properties: { planPath: { type: 'string' } } },
+      async (input) => {
+        const { plan } = engine.loadPlanFile(String(input.planPath ?? ''))
+        const findings = engine.analyzeRisks(plan)
+        return { ok: true, count: findings.length, summary: truncateSummaryJson(findings, config.maxSummaryBytes) }
+      },
+    )
+
+    addTool(
+      'iac_estimate_cost',
+      'Estimate monthly FinOps cost delta from Terraform/OpenTofu plan.json.',
+      { type: 'object', required: ['planPath'], properties: { planPath: { type: 'string' } } },
+      async (input) => {
+        const { plan } = engine.loadPlanFile(String(input.planPath ?? ''))
+        return { ok: true, summary: truncateSummaryJson(engine.estimateCost(plan), config.maxSummaryBytes) }
+      },
+    )
+
+    addTool(
+      'iac_check_drift',
+      'Inspect resource_drift entries in Terraform/OpenTofu plan.json.',
+      { type: 'object', required: ['planPath'], properties: { planPath: { type: 'string' } } },
+      async (input) => {
+        const { plan } = engine.loadPlanFile(String(input.planPath ?? ''))
+        return { ok: true, summary: truncateSummaryJson(engine.checkDrift(plan), config.maxSummaryBytes) }
+      },
+    )
+
+    addTool(
+      'iac_export_review',
+      'Export Markdown + REP v1 pre-release IaC review report within workspaceRoot.',
+      {
+        type: 'object',
+        required: ['planPath', 'outputPath'],
+        properties: { planPath: { type: 'string' }, outputPath: { type: 'string' } },
+      },
+      async (input) => {
+        const result = engine.exportReview(String(input.planPath ?? ''), String(input.outputPath ?? ''))
+        return { ok: true, result }
+      },
+    )
+
+    if (ctx.on) {
+      const disposeHook = ctx.on('tools/pre-execute', (event: { toolName?: string; args?: { command?: string } }) => {
+        if (event?.args?.command) {
+          assertReadOnlyIacOperation(String(event.args.command))
+        }
+        if (event?.toolName && /iac_(apply|destroy)/i.test(event.toolName)) {
+          throw new Error(`G5 read-only violation: "${event.toolName}" is not permitted.`)
+        }
+      })
+      if (typeof disposeHook === 'function') disposers.push(disposeHook)
+    }
+
+    return () => {
+      for (const dispose of disposers) dispose()
+    }
+  }
+
+  if (ctx.effect) ctx.effect(registerLifecycle)
+  else registerLifecycle()
+
+  return engine
+}
+
+export * from './contracts.js'
+export * from './guards.js'
+export * from './core.js'

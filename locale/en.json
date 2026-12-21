@@ -1,0 +1,11 @@
+{
+  "name": "IaC Change Review & FinOps Guard",
+  "description": "Read-only Terraform/OpenTofu plan.json risk analysis, FinOps cost delta estimation, drift detection, and REP v1 review report export.",
+  "tools": {
+    "iac_plan_summary": "Summarize Terraform/OpenTofu plan.json create, update, replace, and destroy counts.",
+    "iac_diff_risks": "Detect high-risk destroy/replace stateful resources, IAM wildcards, and public 0.0.0.0/0 exposure.",
+    "iac_estimate_cost": "Estimate monthly FinOps USD cost delta for planned infrastructure changes.",
+    "iac_check_drift": "Inspect out-of-band resource_drift entries recorded in plan.json.",
+    "iac_export_review": "Export a structured Markdown + REP v1 pre-release IaC review report."
+  }
+}

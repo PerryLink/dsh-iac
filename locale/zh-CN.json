@@ -1,0 +1,11 @@
+{
+  "name": "基础设施变更与 FinOps 审计守卫",
+  "description": "严格只读解析 Terraform/OpenTofu plan.json，识别删库/改网/IAM 提权与公网暴露风险，估算 FinOps 月度成本变化并导出 REP v1 变更评审单。",
+  "tools": {
+    "iac_plan_summary": "汇总 Terraform/OpenTofu plan.json 中的新增、更新、替换与销毁资源统计。",
+    "iac_diff_risks": "扫描高危销毁/替换有状态资源、IAM 通配符权限及 0.0.0.0/0 高危端口公网暴露。",
+    "iac_estimate_cost": "基于资源规格变化估算月度 FinOps 成本增量（USD/月）。",
+    "iac_check_drift": "检查 plan.json 中的 resource_drift 线下漂移记录。",
+    "iac_export_review": "导出带 plan.json SHA-256 锚点的 Markdown + REP v1 发布前评审报告。"
+  }
+}
