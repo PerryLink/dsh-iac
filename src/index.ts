@@ -9,12 +9,27 @@ const renderValue = (_args: unknown, value: unknown): Array<{ type: 'text'; text
 export const name = 'dsh-iac'
 export const inject = ['tools'] as const
 
-export const Config = {
+const defaults = {
   readOnly: true,
   workspaceRoot: process.cwd(),
   maxSummaryBytes: 8192,
   blockApplyExecution: true,
 } satisfies IacGuardConfig
+
+export const Config = {
+  ...defaults,
+  '~standard': {
+    version: 1,
+    vendor: 'dsh-iac',
+    validate(value: unknown) {
+      if (value === undefined) return { value: {} }
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+        return { issues: [{ message: 'dsh-iac config must be an object' }] }
+      }
+      return { value }
+    },
+  },
+}
 
 export interface CordisContextLike {
   provide?: (serviceName: string, value: unknown) => void
