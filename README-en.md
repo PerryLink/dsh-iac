@@ -5,7 +5,7 @@
 [中文](README.md)
 
 <!-- automd:compat -->
-DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0` · Node `>=24.9.0 <25` · Strictly read-only Terraform / OpenTofu risk & FinOps guard
+DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Strictly read-only Terraform / OpenTofu risk & FinOps guard
 <!-- automd:compat -->
 
 ## Overview
@@ -75,7 +75,7 @@ See [Configuration & Tool Reference](docs/configuration.md) for full details.
 
 ## Compatibility
 
-- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.4.0-0`
+- **DeepSeek Harness**: `>=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**: `>=24.9.0 <25`
 - **Package manager**: `pnpm@11.28.5`
 
