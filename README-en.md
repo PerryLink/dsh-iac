@@ -10,7 +10,7 @@ DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Strictly r
 
 ## Overview
 
-`dsh-iac` (Cordis Row ID: `perrylink-iac-guard`) is a strictly read-only DeepSeek Harness plugin for reviewing Terraform and OpenTofu change plans. It parses `plan.json` files produced by `terraform show -json` or `tofu show -json`, flags high-risk infrastructure changes, estimates monthly FinOps cost deltas, detects `resource_drift`, and exports Markdown + REP v1 pre-release reviews anchored to the `plan.json` SHA-256 digest.
+`dsh-iac` is a strictly read-only DeepSeek Harness plugin for reviewing Terraform and OpenTofu change plans. It parses `plan.json` files produced by `terraform show -json` or `tofu show -json`, flags high-risk infrastructure changes, estimates monthly FinOps cost deltas, detects `resource_drift`, and exports Markdown + REP v1 pre-release reviews anchored to the `plan.json` SHA-256 digest.
 
 > **Read-Only & Non-Execution Notice**: This plugin never runs `terraform apply`, `destroy`, or `state rm` and never accesses cloud provider credentials. Built-in FinOps cost estimates rely on reference unit rates for change-review alerts and do not replace cloud billing forecasts.
 
@@ -34,7 +34,14 @@ plugins:
       blockApplyExecution: true
 ```
 
-3. Generate `plan.json` in your workspace, then run `iac_plan_summary`, `iac_diff_risks`, `iac_estimate_cost`, and `iac_export_review`.
+3. Generate `plan.json` in your workspace first:
+
+```bash
+terraform plan -out=tfplan && terraform show -json tfplan > plan.json
+# Or with OpenTofu: tofu plan -out=tfplan && tofu show -json tfplan > plan.json
+```
+
+4. Run a read-only first prompt in chat (for example: *"Use `iac_plan_summary` and `iac_diff_risks` to review `./plan.json` and estimate the monthly cost delta"*), then export a pre-release review via `iac_export_review`.
 
 ## Core Capabilities
 

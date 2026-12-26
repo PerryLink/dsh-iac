@@ -1,6 +1,7 @@
 import type { IacGuardConfig } from './contracts.js'
 import { IacGuardEngine } from './core.js'
 import { assertReadOnlyIacOperation, truncateSummaryJson } from './guards.js'
+import { formatSetupHintText } from './internal/setup-hint.js'
 
 const renderValue = (_args: unknown, value: unknown): Array<{ type: 'text'; text: string }> => [
   { type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value ?? null) },
@@ -144,7 +145,13 @@ export function apply(ctx: CordisContextLike, rawConfig: Partial<IacGuardConfig>
           assertReadOnlyIacOperation(String(event.args.command))
         }
         if (event?.toolName && /iac_(apply|destroy)/i.test(event.toolName)) {
-          throw new Error(`G5 read-only violation: "${event.toolName}" is not permitted.`)
+          throw new Error(
+            formatSetupHintText({
+              code: 'E_IAC_READONLY_BLOCKED',
+              summary: `G5 read-only violation: "${event.toolName}" is not permitted.`,
+              nextAction: 'dsh-iac 严格只读，仅用于分析 Terraform/OpenTofu plan.json；请在 CI/CD 流水线或人工终端中执行 apply/destroy',
+            }),
+          )
         }
       })
       if (typeof disposeHook === 'function') disposers.push(disposeHook)

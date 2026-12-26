@@ -10,7 +10,7 @@ DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · 严格只�
 
 ## 简介
 
-`dsh-iac`（Cordis Row ID：`perrylink-iac-guard`）是面向 Terraform 与 OpenTofu 变更计划的 DeepSeek Harness 严格只读评审插件。插件仅解析 `terraform show -json` 或 `tofu show -json` 导出的 `plan.json`，自动扫描高危变更红线、估算月度 FinOps 成本增量、检测 `resource_drift` 线下漂移，并导出带 SHA-256 锚点的 Markdown + REP v1 发布前评审报告。
+`dsh-iac`是面向 Terraform 与 OpenTofu 变更计划的 DeepSeek Harness 严格只读评审插件。插件仅解析 `terraform show -json` 或 `tofu show -json` 导出的 `plan.json`，自动扫描高危变更红线、估算月度 FinOps 成本增量、检测 `resource_drift` 线下漂移，并导出带 SHA-256 锚点的 Markdown + REP v1 发布前评审报告。
 
 > **只读与非执行声明**：本插件永不执行 `terraform apply`、`destroy` 或 `state rm`，不接触云厂商认证凭据；内置 FinOps 成本估算基于参考单价，仅用于变更评审预警，不替代云账单精算。
 
@@ -34,7 +34,14 @@ plugins:
       blockApplyExecution: true
 ```
 
-3. 在工作区生成 `plan.json` 后，依次调用 `iac_plan_summary`、`iac_diff_risks`、`iac_estimate_cost` 与 `iac_export_review` 输出发布前评审报告。
+3. 先在工作区导出只读变更计划 JSON：
+
+```bash
+terraform plan -out=tfplan && terraform show -json tfplan > plan.json
+# OpenTofu 同理：tofu plan -out=tfplan && tofu show -json tfplan > plan.json
+```
+
+4. 在会话中发一条只读验活指令（例如：“用 `iac_plan_summary` 和 `iac_diff_risks` 评审 `./plan.json`，并估算月度成本增量”），确认后可用 `iac_export_review` 输出发布前评审报告。
 
 ## 核心能力
 
