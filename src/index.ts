@@ -140,19 +140,22 @@ export function apply(ctx: CordisContextLike, rawConfig: Partial<IacGuardConfig>
     )
 
     if (ctx.on) {
-      const disposeHook = ctx.on('tools/pre-execute', (event: { toolName?: string; args?: { command?: string } }) => {
-        if (event?.args?.command) {
-          assertReadOnlyIacOperation(String(event.args.command))
+      const disposeHook = ctx.on('tools/pre-execute', (event: { name?: string; toolName?: string; arguments?: { command?: string }; args?: { command?: string } }, next?: () => unknown) => {
+        const command = event?.arguments?.command ?? event?.args?.command
+        const toolName = event?.name ?? event?.toolName
+        if (command) {
+          assertReadOnlyIacOperation(String(command))
         }
-        if (event?.toolName && /iac_(apply|destroy)/i.test(event.toolName)) {
+        if (toolName && /iac_(apply|destroy)/i.test(toolName)) {
           throw new Error(
             formatSetupHintText({
               code: 'E_IAC_READONLY_BLOCKED',
-              summary: `G5 read-only violation: "${event.toolName}" is not permitted.`,
+              summary: `G5 read-only violation: "${toolName}" is not permitted.`,
               nextAction: 'dsh-iac 严格只读，仅用于分析 Terraform/OpenTofu plan.json；请在 CI/CD 流水线或人工终端中执行 apply/destroy',
             }),
           )
         }
+        return typeof next === 'function' ? next() : undefined
       })
       if (typeof disposeHook === 'function') disposers.push(disposeHook)
     }

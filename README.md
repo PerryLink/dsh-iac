@@ -5,7 +5,7 @@
 [English](README-en.md)
 
 <!-- automd:compat -->
-DeepSeek Harness `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · 严格只读 Terraform / OpenTofu 风险与 FinOps 成本评审插件
+DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25` · 严格只读 Terraform / OpenTofu 风险与 FinOps 成本评审插件
 <!-- automd:compat -->
 
 ## 简介
@@ -42,6 +42,11 @@ terraform plan -out=tfplan && terraform show -json tfplan > plan.json
 ```
 
 4. 在会话中发一条只读验活指令（例如：“用 `iac_plan_summary` 和 `iac_diff_risks` 评审 `./plan.json`，并估算月度成本增量”），确认后可用 `iac_export_review` 输出发布前评审报告。
+
+
+### 从 DSH Desktop 市场安装
+
+所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。
 
 ## 核心能力
 
@@ -82,7 +87,7 @@ terraform plan -out=tfplan && terraform show -json tfplan > plan.json
 
 ## 兼容性
 
-- **DeepSeek Harness**：`>=0.4.0-alpha.1 <0.5.0-0`
+- **DeepSeek Harness**：`>=0.4.0-rc.1 <0.5.0-0`
 - **Node.js**：`>=24.9.0 <25`
 - **包管理器**：`pnpm@11.28.5`
 
