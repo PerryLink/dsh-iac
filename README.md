@@ -93,7 +93,7 @@ terraform plan -out=tfplan && terraform show -json tfplan > plan.json
 
 ## 扩展与进阶
 
-- **嵌入发布前门禁**：在 PR 审查流程中结合 `dsh-gitforge` 或 `dsh-github-bot`，将 `iac_export_review` 生成的 Markdown 摘要贴入评审意见。
+- **嵌入发布前门禁**：在 PR 审查流程中结合 `dsh-forge-git` 或 `dsh-github-bot`，将 `iac_export_review` 生成的 Markdown 摘要贴入评审意见。
 - **配合供应链检查**：与 `dsh-sbom` 组合，同时覆盖基础设施变更风险与软件依赖合规。
 
 ## FAQ

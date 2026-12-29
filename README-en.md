@@ -88,7 +88,7 @@ See [Configuration & Tool Reference](docs/configuration.md) for full details.
 
 ## Extensions & Advanced Usage
 
-- **PR review integration**: Pair with `dsh-gitforge` or `dsh-github-bot` to post `iac_export_review` summaries on infrastructure pull requests.
+- **PR review integration**: Pair with `dsh-forge-git` or `dsh-github-bot` to post `iac_export_review` summaries on infrastructure pull requests.
 - **Pair with supply-chain checks**: Combine with `dsh-sbom` to audit both infrastructure diffs and software dependencies before release.
 
 ## FAQ
