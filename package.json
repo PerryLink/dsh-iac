@@ -23,7 +23,7 @@
     "icon.svg",
     "locale/*.json",
     "README.md",
-    "README-en.md",
+    "README-*.md",
     "docs/*.md",
     "LICENSE"
   ],
@@ -82,7 +82,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "pnpm run build && node --test test/*.test.ts",
     "gate": "node scripts/gate.mjs",
-    "check": "pnpm run typecheck && pnpm test && pnpm run gate"
+    "check:readmes": "node scripts/check-readme-sync.mjs",
+    "check": "pnpm run typecheck && pnpm test && pnpm run gate && pnpm run check:readmes"
   },
   "keywords": [
     "deepseek-harness",

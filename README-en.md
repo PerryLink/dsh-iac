@@ -1,116 +1,61 @@
+<div align="center">
+
 # dsh-iac
 
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![DSH plugin](https://img.shields.io/badge/dsh--plugin-✅-green)](https://github.com/topics/dsh-plugin)
+**Strictly read-only Terraform / OpenTofu `plan.json` risk analyzer, FinOps monthly cost delta estimator, drift detector, and REP v1 review exporter for DSH**
 
-[中文](README.md)
+> Built for Digital Staff Hub (DSH) `0.3.x / 0.4.x` · Node `^24.22.3 || >=26.13.1` · Cordis ID `perrylink-iac-guard`
 
-<!-- automd:compat -->
-DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Strictly read-only Terraform / OpenTofu risk & FinOps guard
-<!-- automd:compat -->
+[简体中文](README.md) · **English** · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
-## Overview
+</div>
 
-`dsh-iac` is a strictly read-only DeepSeek Harness plugin for reviewing Terraform and OpenTofu change plans. It parses `plan.json` files produced by `terraform show -json` or `tofu show -json`, flags high-risk infrastructure changes, estimates monthly FinOps cost deltas, detects `resource_drift`, and exports Markdown + REP v1 pre-release reviews anchored to the `plan.json` SHA-256 digest.
+## Highlights
 
-> **Read-Only & Non-Execution Notice**: This plugin never runs `terraform apply`, `destroy`, or `state rm` and never accesses cloud provider credentials. Built-in FinOps cost estimates rely on reference unit rates for change-review alerts and do not replace cloud billing forecasts.
+- **Plan Change Summary & SHA-256 Anchor**: Parses `plan.json` from `terraform show -json` / `tofu show -json` to summarize `create`, `update`, `replace`, and `destroy` counts with a source SHA-256 digest.
+- **High-Risk & Public Exposure Detection**: Flags destructive `destroy`/`replace` on stateful resources (RDS, S3, KMS, VPC/Subnet), wildcard IAM policies (`"Action": "*"` / `"Resource": "*"`), and `0.0.0.0/0` exposure on sensitive ports (`22`, `3389`, `3306`, `5432`, `6379`, `27017`).
+- **FinOps Cost Delta & Drift Inspection**: Estimates monthly USD cost impact using built-in reference pricing and extracts out-of-band `resource_drift` entries.
+- **Strict Read-Only & Dual-Layer Execution Block**: Defaults to `readOnly: true` and `blockApplyExecution: true`, blocking `apply`, `destroy`, and `state rm` across both handler and `tools/pre-execute` layers.
 
 ## Quick Start
 
-1. Install the plugin:
+Install the plugin into your DSH profile:
 
 ```bash
-dsh plugin --profile <profile> add dsh-iac
+dsh plugin --profile <name> add dsh-iac
 ```
 
-2. Mount `cordis.patch.yml` in your profile:
+Point the tools to a local `plan.json` file to run `iac_plan_summary`, `iac_diff_risks`, and `iac_estimate_cost` before release.
 
-```yaml
-plugins:
-  - id: perrylink-iac-guard
-    name: dsh-iac
-    config:
-      readOnly: true
-      maxSummaryBytes: 8192
-      blockApplyExecution: true
-```
-
-3. Generate `plan.json` in your workspace first:
-
-```bash
-terraform plan -out=tfplan && terraform show -json tfplan > plan.json
-# Or with OpenTofu: tofu plan -out=tfplan && tofu show -json tfplan > plan.json
-```
-
-4. Run a read-only first prompt in chat (for example: *"Use `iac_plan_summary` and `iac_diff_risks` to review `./plan.json` and estimate the monthly cost delta"*), then export a pre-release review via `iac_export_review`.
-
-## Core Capabilities
-
-- **High-risk change scanning (`iac_diff_risks`)**: Detects `destroy`/`replace` on stateful resources (RDS, S3, KMS, VPC/Subnet), IAM wildcard policies (`"Action": "*"` / `"Resource": "*"`), and security groups exposing sensitive ports (22, 3389, 3306, 5432, 6379, 27017) to `0.0.0.0/0` or `::/0`.
-- **FinOps monthly cost delta (`iac_estimate_cost`)**: Estimates monthly cost impact (USD/month) from planned resource additions, updates, and deletions.
-- **Drift inspection (`iac_check_drift`)**: Surfaces out-of-band console modifications captured in `resource_drift`.
-- **REP v1 review export (`iac_export_review`)**: Writes a Markdown + REP v1 pre-release review report anchored to the SHA-256 hash of `plan.json`.
-
-## How It Works
-
-1. Reads `plan.json` through `realpath` traversal validation and computes its SHA-256 hash.
-2. Scrubs sensitive keys (`password`, `secret`, `token`, `private_key`) before evaluating risk rules, cost deltas, and drift entries.
-3. Returns summaries bounded by `maxSummaryBytes` or exports a structured Markdown + REP v1 report via `iac_export_review`.
-
-## Commands, Tools & UI
-
-This plugin registers 5 tools and provides no standalone web UI or CLI subcommands:
+## Built-in Tools
 
 | Tool | Access | Purpose |
-| :--- | :--- | :--- |
-| `iac_plan_summary` | Read-only | Summarize create/update/replace/destroy counts and `plan.json` SHA-256 |
-| `iac_diff_risks` | Read-only | Flag stateful destruction, IAM wildcards, and public sensitive port exposure |
-| `iac_estimate_cost` | Read-only | Estimate monthly FinOps cost delta (USD/month) |
-| `iac_check_drift` | Read-only | Inspect `resource_drift` out-of-band changes |
-| `iac_export_review` | Workspace export | Export a Markdown + REP v1 pre-release review report |
+| --- | --- | --- |
+| `iac_plan_summary` | Read-only | Parse `plan.json` and summarize create, update, replace, and destroy counts with SHA-256 digest. |
+| `iac_diff_risks` | Read-only | Detect stateful resource destroy/replace, IAM wildcard escalation, and `0.0.0.0/0` port exposure. |
+| `iac_estimate_cost` | Read-only | Estimate monthly FinOps USD cost delta for planned infrastructure changes. |
+| `iac_check_drift` | Read-only | Inspect out-of-band `resource_drift` entries recorded in `plan.json`. |
+| `iac_export_review` | Workspace export | Export a structured Markdown + REP v1 pre-release review report anchored to `plan.json` SHA-256. |
 
 ## Configuration
 
-Key options: `readOnly` (default `true`), `maxSummaryBytes` (default `8192`), and `blockApplyExecution` (default `true`).
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readOnly` | `boolean` | `true` | Enforce strict read-only analysis without executing cloud infrastructure writes. |
+| `maxSummaryBytes` | `number` | `8192` | Maximum byte budget for tool summaries returned to the model (G8). |
+| `blockApplyExecution` | `boolean` | `true` | Block `apply`, `destroy`, and `state rm` at both handler and `tools/pre-execute` layers. |
 
-See [Configuration & Tool Reference](docs/configuration.md) for full details.
+See [docs/configuration.md](docs/configuration.md) for full details.
 
-## Security Boundaries, Permissions & Known Limitations
+## Ecosystem & Security Boundary
 
-- **Declared permissions**: `fs:workspace-readonly`, `fs:review-export`.
-- **G5 anti-bypass**: Both handlers and `tools/pre-execute` hooks block `apply`, `destroy`, and `state rm`.
-- **G6 zero plaintext secrets**: Built-in sanitizer masks `password`, `secret`, `token`, and `private_key` fields; no cloud credentials are read.
-
-## Compatibility
-
-- **DeepSeek Harness**: `>=0.4.0-rc.1 <0.5.0-0`
-- **Node.js**: `>=24.9.0 <25 || >=26.13.1`
-- **Package manager**: `pnpm@11.28.5`
-
-## Extensions & Advanced Usage
-
-- **PR review integration**: Pair with `dsh-forge-git` or `dsh-github-bot` to post `iac_export_review` summaries on infrastructure pull requests.
-- **Pair with supply-chain checks**: Combine with `dsh-sbom` to audit both infrastructure diffs and software dependencies before release.
-
-## FAQ
-
-**Does `dsh-iac` require AWS or cloud access keys?**
-No. It analyzes local `plan.json` files strictly offline and never contacts cloud APIs or reads provider credentials.
-
-**Why might `iac_estimate_cost` differ from actual cloud invoices?**
-Estimates use built-in reference unit prices for quick change-review alerts and omit custom enterprise discounts, variable egress, or reserved-instance commitments.
-
-## Ecosystem & Interoperability
-
-`dsh-iac` is part of the [PerryLink](https://github.com/PerryLink) DeepSeek Harness plugin family alongside `dsh-sbom`, `dsh-ops-pilot`, and `dsh-policylens`.
+- **Local Read-Only, Zero Cloud Write Access**: Reads only workspace `plan.json` files without requiring cloud write credentials or mutating live infrastructure.
+- **REP v1 Auditable Evidence**: `iac_export_review` emits hash-anchored review artifacts ready for pre-release sign-off workflows.
 
 ## Development & License
-
-Run the full local verification suite (typecheck, tests, and G1–G8 static gate):
 
 ```bash
 pnpm run check
 ```
 
-Licensed under [Apache-2.0](LICENSE).
-
-<!-- automd:footer -->
+Runs typecheck, build, unit tests, `G1–G8` gates, and 11-language README sync checks. See [docs/MARKET-en.md](docs/MARKET-en.md) and [LICENSE](LICENSE).
